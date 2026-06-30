@@ -113,7 +113,7 @@ def invoke(prompt, stack_name):
     print(f"  URL: {invoke_url}")
 
     token = get_cognito_token(cognito_token_url, cognito_client_id, cognito_client_secret, cognito_scope)
-    print(f"  Got Cognito token")
+    #print(f"  Got Cognito token {token}")
 
     resp = requests.post(
         invoke_url,

@@ -1,4 +1,4 @@
-AWSTemplateFormatVersion: '2010-09-09'
+AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   Celonis Process Agent on Amazon Bedrock AgentCore — provisions AWS IAM roles,
   AgentCore Identity (OAuth2), AgentCore Gateway + MCP target, and Amazon Cognito
@@ -53,14 +53,9 @@ Parameters:
 
   BedrockModel:
     Type: String
-    Default: claude-sonnet-4.6
+    Default: amazon.nova-micro-v1
     AllowedValues:
-      - claude-sonnet-4.5
-      - claude-sonnet-4.6
-      - claude-opus-4.5
-      - claude-opus-4.6
-      - claude-opus-4.7
-      - claude-haiku-4.5
+      - amazon.nova-micro-v1
     Description: >
       Which Amazon Bedrock model to use. The template maps this to the correct
       inference profile and foundation model ARNs.
@@ -100,24 +95,12 @@ Mappings:
     eu-south-2:
       Prefix: eu
   ModelLookup:
-    claude-sonnet-4.5:
-      FoundationModelId: anthropic.claude-sonnet-4-5-20250929-v1:0
-    claude-sonnet-4.6:
-      FoundationModelId: anthropic.claude-sonnet-4-6
-    claude-opus-4.5:
-      FoundationModelId: anthropic.claude-opus-4-5-20250630-v1:0
-    claude-opus-4.6:
-      FoundationModelId: anthropic.claude-opus-4-6-v1
-    claude-opus-4.7:
-      FoundationModelId: anthropic.claude-opus-4-7
-    claude-haiku-4.5:
-      FoundationModelId: anthropic.claude-haiku-4-5-20250401-v1:0
-
+    amazon.nova-micro-v1:
+      FoundationModelId: amazon.nova-micro-v1:0
 # =============================================================================
 # Resources
 # =============================================================================
 Resources:
-
   # ---------------------------------------------------------------------------
   # IAM Role: Gateway (used by AgentCore Gateway to fetch OAuth tokens)
   # ---------------------------------------------------------------------------
@@ -126,7 +109,7 @@ Resources:
     Properties:
       Description: IAM role for Celonis AgentCore Gateway
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal:
@@ -135,7 +118,7 @@ Resources:
       Policies:
         - PolicyName: AgentCoreIdentityAccess
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action:
@@ -167,7 +150,7 @@ Resources:
     Properties:
       Description: Execution role for Celonis AgentCore agent
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal:
@@ -176,7 +159,7 @@ Resources:
       Policies:
         - PolicyName: BedrockInvokeModel
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action:
@@ -188,27 +171,38 @@ Resources:
                   # Foundation model in any region (geographic CRIS routes across the geo)
                   - !Sub
                     - arn:aws:bedrock:*::foundation-model/${FMId}
-                    - FMId: !FindInMap [ModelLookup, !Ref BedrockModel, FoundationModelId]
+                    - FMId:
+                        !FindInMap [
+                          ModelLookup,
+                          !Ref BedrockModel,
+                          FoundationModelId,
+                        ]
                   # Geographic inference profile in the deployment region
                   - !Sub
                     - arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${Prefix}.${FMId}
-                    - Prefix: !FindInMap [RegionToPrefix, !Ref "AWS::Region", Prefix]
-                      FMId: !FindInMap [ModelLookup, !Ref BedrockModel, FoundationModelId]
+                    - Prefix:
+                        !FindInMap [RegionToPrefix, !Ref "AWS::Region", Prefix]
+                      FMId:
+                        !FindInMap [
+                          ModelLookup,
+                          !Ref BedrockModel,
+                          FoundationModelId,
+                        ]
               # Marketplace permissions for first-time model activation
               # aws-marketplace actions do not support resource-level permissions
               - Effect: Allow
                 Action:
                   - aws-marketplace:ViewSubscriptions
                   - aws-marketplace:Subscribe
-                Resource: '*'
+                Resource: "*"
         - PolicyName: ECRPullAccess
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 # ecr:GetAuthorizationToken does not support resource-level permissions
                 Action: ecr:GetAuthorizationToken
-                Resource: '*'
+                Resource: "*"
               - Effect: Allow
                 Action:
                   - ecr:BatchGetImage
@@ -216,7 +210,7 @@ Resources:
                 Resource: !Sub arn:aws:ecr:${AWS::Region}:${AWS::AccountId}:repository/bedrock-agentcore-*
         - PolicyName: CloudWatchLogs
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action:
@@ -226,13 +220,13 @@ Resources:
                 Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/*
         - PolicyName: ObservabilityTracing
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action:
                   - xray:PutTraceSegments
                   - xray:PutTelemetryRecords
-                Resource: '*'
+                Resource: "*"
               - Effect: Allow
                 Action:
                   - logs:PutLogEvents
@@ -241,7 +235,7 @@ Resources:
                   - !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/application-signals/data:*
         - PolicyName: GatewayInvokeAccess
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action: bedrock-agentcore:InvokeGateway
@@ -262,7 +256,7 @@ Resources:
           OauthDiscovery:
             DiscoveryUrl: !Sub
               - ${BaseUrl}/.well-known/openid-configuration
-              - BaseUrl: !Select [0, !Split ['/oauth2/', !Ref CelonisTokenUrl]]
+              - BaseUrl: !Select [0, !Split ["/oauth2/", !Ref CelonisTokenUrl]]
 
   # ---------------------------------------------------------------------------
   # AgentCore Gateway (MCP protocol, IAM auth for agent → gateway)

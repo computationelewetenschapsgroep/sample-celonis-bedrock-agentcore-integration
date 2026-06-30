@@ -12,8 +12,8 @@ USER appuser
 
 # Populated by sync_stack_outputs.py from CloudFormation stack outputs.
 ENV AWS_REGION=us-east-1
-ENV GATEWAY_URL=
-ENV BEDROCK_MODEL_ID=us.anthropic.claude-sonnet-4-6
+ENV GATEWAY_URL=https://celonis-mcp-gateway-yw9l2pjsic.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp
+ENV BEDROCK_MODEL_ID=us.amazon.nova-micro-v1:0
 
 # OpenTelemetry observability configuration
 ENV OTEL_RESOURCE_ATTRIBUTES=service.name=celonis-process-agent
